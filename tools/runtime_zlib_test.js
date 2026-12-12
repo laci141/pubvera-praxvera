@@ -3,11 +3,11 @@
 // Run: node tools/runtime_zlib_test.js
 //
 // The running praxvera container was measured as zlib-1.3.2-r1 (docker exec
-// praxvera apk list -I zlib, 2026-11-12) in the alpine:3.24 runtime image;
+// praxvera apk list -I zlib, 2026-11-12) in the alpine:3.24 runtime image (the runtime image is alpine:3.25 since 2026-12-12);
 // the fix is 1.4-r0. This static check reads the Dockerfile and asserts, on
 // the runtime stage only (the lines from the last FROM to the end):
-//   (a) the final stage (after the last FROM) is alpine:3.24, optionally
-//       digest-pinned (alpine:3.24@sha256:<64 hex>);
+//   (a) the final stage (after the last FROM) is alpine:3.25, optionally
+//       digest-pinned (alpine:3.25@sha256:<64 hex>);
 //   (b) the final stage has a RUN line that upgrades zlib by name
 //       ("apk upgrade --no-cache zlib" or "apk add --no-cache --upgrade zlib");
 //   (c) that RUN line comes before the USER line (root is needed for apk);
@@ -53,7 +53,7 @@ if (!info) {
   process.exit(1);
 }
 
-check("(a) final stage is alpine:3.24 (found: " + info.fromLine + ")", /^FROM alpine:3\.24(@sha256:[0-9a-f]{64})?\s*$/.test(info.fromLine));
+check("(a) final stage is alpine:3.25 (found: " + info.fromLine + ")", /^FROM alpine:3\.25(@sha256:[0-9a-f]{64})?\s*$/.test(info.fromLine));
 check("(b) final stage has a RUN that upgrades zlib by name", info.runIdx >= 0);
 check("(c) zlib upgrade RUN is before USER (RUN at " + info.runIdx + ", USER at " + info.userIdx + ")", info.runIdx >= 0 && info.userIdx > info.runIdx);
 
@@ -65,7 +65,7 @@ check("(d) no apk upgrade without a package name (found " + bareUpgrade.length +
 const misplaced = [
   "FROM golang:1.27-alpine AS builder",
   "RUN apk upgrade --no-cache zlib",
-  "FROM alpine:3.24",
+  "FROM alpine:3.25",
   "RUN apk add --no-cache ca-certificates && adduser -D -u 10001 app",
   "USER app",
   "",
