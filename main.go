@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // NEJM ISSNs in OpenAlex
@@ -374,10 +375,20 @@ type searchFailure struct {
 	RetryAfter string
 }
 
+// maxQueryRunes is the longest keyword the search accepts, counted in
+// characters (runes) after trimming. index.html shows the same number in its
+// "N / 500" counter (TEXT_MAX) and sets maxlength="500" on the Keyword box. The
+// MCP tool keeps its own, stricter mcpMaxRunes and then calls
+// validateSearchRequest too.
+const maxQueryRunes = 500
+
 // validateSearchRequest applies the paging defaults to req and checks it.
 // msg == "" means valid; otherwise code and msg are what handleSearch answers
 // with. The messages carry nothing but fixed text and the year bounds.
 func validateSearchRequest(req *searchRequest) (code int, msg string) {
+	if utf8.RuneCountInString(strings.TrimSpace(req.Query)) > maxQueryRunes {
+		return http.StatusBadRequest, fmt.Sprintf("query is too long (max %d characters)", maxQueryRunes)
+	}
 	if req.PerPage <= 0 || req.PerPage > maxPerPage {
 		req.PerPage = 20
 	}

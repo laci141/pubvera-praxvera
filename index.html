@@ -243,6 +243,11 @@
       background: rgba(255, 255, 255, 0.12);
       border-color: rgba(59, 130, 246, 0.6);
     }
+    /* Live "N / 500" counter under the Keyword box: grey below 450, amber from
+       450, red above 500. Doubled class so it wins over the .form-group rules. */
+    .text-counter.text-counter { font-size: 0.78rem; color: #a6a6a6; text-align: right; margin-top: 4px; }
+    .text-counter.is-warn { color: #fbbf24; }
+    .text-counter.is-over { color: #ff8080; }
     .form-group select option {
       background: #12162e;
       color: #e0e0e0;
@@ -659,7 +664,8 @@
       <h2>Search the archive</h2>
       <div class="form-group u-mb16">
         <label for="queryInput">Keyword</label>
-        <input type="text" id="queryInput" placeholder="e.g., cancer, sepsis, vaccine..." />
+        <input type="text" id="queryInput" maxlength="500" placeholder="e.g., cancer, sepsis, vaccine..." />
+        <div class="text-counter" id="queryCounter" aria-live="polite"></div>
       </div>
       <div class="search-grid search-grid-3">
         <div class="form-group">
@@ -1688,6 +1694,27 @@
         setTimeout(() => { btn.textContent = '📋 Cite'; }, 1500);
       });
     }
+
+    // Live "N / 500" counter under the Keyword box. The server refuses a query
+    // over TEXT_MAX characters (main.go maxQueryRunes); [...v] counts characters
+    // like the server does, not UTF-16 units. The example chips set the box from
+    // code (prefill), which fires no input event, so a click also refreshes the
+    // counter, one tick later, after the delegated click handlers have run.
+    const TEXT_MAX = 500, TEXT_WARN = 450;
+    function updateTextCounter() {
+      const el = document.getElementById('queryInput');
+      const c = document.getElementById('queryCounter');
+      if (!el || !c) return;
+      const n = [...el.value].length;
+      c.textContent = n + ' / ' + TEXT_MAX;
+      c.classList.toggle('is-warn', n >= TEXT_WARN);
+      c.classList.toggle('is-over', n > TEXT_MAX);
+    }
+    document.addEventListener('input', e => {
+      if (e.target && e.target.id === 'queryInput') updateTextCounter();
+    });
+    document.addEventListener('click', () => { setTimeout(updateTextCounter, 0); });
+    updateTextCounter();
 
     // ── Delegated data-action listeners (CSP phase 0) ──
     // A CSP with script-src-attr 'none' blocks inline on*= handlers, also the
