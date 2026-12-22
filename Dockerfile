@@ -10,7 +10,11 @@ COPY main.go mcp.go version.go csp.go csp_report.go index.html ./
 ARG APP_VERSION=dev
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-X main.appVersion=${APP_VERSION}" -o /out/server .
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+# The stage has a name because CI rebuilds it on every run (no-cache-filters:
+# runtime in .github/workflows/deploy.yml). A cached apk layer keeps the package
+# versions of the build that wrote the cache: on 2026-12-22 it still held
+# busybox 1.37.0-r32 while the fixes were in 1.37.0-r33 to r35.
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
 # zlib is upgraded by name for CVE-2026-4738 (1.3.2-r1 -> 1.4-r0, Grype
 # --only-fixed); a bare apk upgrade would pull in every package.
 # OpenSSL CVEs fixed in 3.5.9-r1: libcrypto3 and libssl3 are upgraded by
